@@ -1,12 +1,50 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
-  provider = "prisma-client"
+  provider = "prisma-client-js"
   output   = "../src/generated/prisma"
 }
 
 datasource db {
   provider = "sqlite"
   url      = env("DATABASE_URL")
+}
+
+// One search the user ran, e.g. "new baby, #newdad"
+model Search {
+  id        Int      @id @default(autoincrement())
+  keywords  String   // stored as comma-separated text
+  createdAt DateTime @default(now())
+  leads     Lead[]
+}
+
+// One person's post we found, plus what the AI thinks and the draft reply
+model Lead {
+  id          Int      @id @default(autoincrement())
+
+  // Where it came from
+  platform    String   // "bluesky"
+  externalId  String   // the post's ID on that platform
+  author      String
+  title       String?
+  body        String
+  url         String
+  community   String?
+  postedAt    DateTime
+
+  // What the AI decided
+  relevant    Boolean? // is this really a life event?
+  eventType   String?  // "new_baby" | "new_home" | "loss" | "new_business" | "other"
+  sensitivity String?  // "low" | "medium" | "high"
+  aiReason    String?  // short explanation shown to the reviewer
+
+  // The suggested message and its review state
+  draft       String?
+  status      String   @default("new") // "new" | "approved" | "rejected" | "contacted"
+
+  searchId    Int
+  search      Search   @relation(fields: [searchId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // never save the same post twice
+  @@unique([platform, externalId])
 }
