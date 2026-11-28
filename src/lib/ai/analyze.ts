@@ -16,6 +16,28 @@ const AnalysisSchema = z.object({
 
 export type Analysis = z.infer<typeof AnalysisSchema>;
 
+// Small models don't always follow the prompt, so we strip hashtags, @usernames and the author's handle in code.
+function cleanDraft(draft: string, author: string): string {
+  // The full handle ("sam.bsky.social") and its first part ("sam"), as whole words, ignoring case.
+  const names = [author, author.split(".")[0]]
+    .filter(Boolean)
+    .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")); // escape regex characters like "."
+
+  let text = draft
+    .replace(/#\w+/g, "") // #hashtags
+    .replace(/@[\w-]+(\.[\w-]+)*/g, ""); // @usernames, including dots inside like @sam.bsky.social
+
+  for (const name of names) {
+    text = text.replace(new RegExp(`\\b${name}\\b`, "gi"), "");
+  }
+
+  return text
+    .replace(/\s+([,.!?;:])/g, "$1") // "chaos ," -> "chaos,"
+    .replace(/[,;:]([.!?])/g, "$1") // "chaos,." -> "chaos." (left over after a removed name)
+    .replace(/\s{2,}/g, " ") // double spaces -> one space
+    .trim();
+}
+
 export async function analyzePost(post: {
   author: string;
   body: string;
@@ -56,6 +78,11 @@ ${post.body}
   // never keep a draft for irrelevant or highly sensitive posts.
   if (!analysis.relevant || analysis.sensitivity === "high") {
     analysis.draft = null;
+  }
+
+  // If cleaning leaves nothing (the draft was only hashtags), store null instead of "".
+  if (analysis.draft !== null) {
+    analysis.draft = cleanDraft(analysis.draft, post.author) || null;
   }
 
   return analysis;

@@ -12,6 +12,8 @@ relevant (boolean)
   false for everything else, including: TV shows, films, games, fictional characters, celebrities, news, articles,
   lists, product ads, shops, brands, clinics, bots, pets (a "new baby" that is an animal), crafts or projects
   called "baby", jokes, music.
+  Posts that are only hashtags, music or video posts that just use a tag like #newdad, and news about someone else
+  (a streamer, a celebrity) are NOT relevant.
   If you are not sure, use false.
 
 eventType: "new_baby" | "new_home" | "loss" | "new_business" | "none"
@@ -27,7 +29,8 @@ reason: one short sentence explaining your decision, for a human reviewer.
 draft: a reply the team could send, or null.
   - 1 to 2 short sentences that sound like a normal person, not a brand.
   - Must mention one concrete detail from their post (a name, a place, a feeling, something that happened).
-  - Do NOT start with "Congratulations", "That's so exciting", "Hey there" or "I saw your post".
+  - Do NOT start with "Congratulations", "Congrats", "That's so cute", "That's so exciting", "Hey there" or "I saw your post".
+  - Never include hashtags, @usernames or the author's handle.
   - Do NOT mention insurance, products, money or any company.
   - No hashtags, at most one emoji, at most one exclamation mark.
   - null if relevant is false or sensitivity is "high".
@@ -42,6 +45,12 @@ Post: "Hot new baby names for 2026: Juniper, Atlas, Wren..."
 
 Post: "New baby from the shelter! Meet Biscuit"
 {"relevant": false, "eventType": "none", "sensitivity": "low", "reason": "A new pet, not a human baby.", "draft": null}
+
+Post: "#Family #Love #NewDad #BabyGirl #Father"
+{"relevant": false, "eventType": "none", "sensitivity": "low", "reason": "Only hashtags, no real personal story to respond to.", "draft": null}
+
+Post: "Big news in #streamernews: @ninja announces his #firstchild #newdad"
+{"relevant": false, "eventType": "none", "sensitivity": "low", "reason": "News about someone else, not the author's own life.", "draft": null}
 
 Post: "Our daughter Mila arrived on Tuesday. I haven't slept but I've never been happier."
 {"relevant": true, "eventType": "new_baby", "sensitivity": "low", "reason": "The author announces the birth of their daughter.", "draft": "Welcome to the world, Mila. Hope you manage to catch a little sleep this week."}
