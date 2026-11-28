@@ -32,7 +32,7 @@ model Lead {
 
   // What the AI decided
   relevant    Boolean? // is this really a life event?
-  eventType   String?  // "new_baby" | "new_home" | "loss" | "new_business" | "other"
+  eventType   String?  // "new_baby" | "new_home" | "loss" | "new_business" | "other" | "none"
   sensitivity String?  // "low" | "medium" | "high"
   aiReason    String?  // short explanation shown to the reviewer
 
