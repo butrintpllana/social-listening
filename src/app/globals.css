@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+/* Tailwind v4 no longer gives buttons a pointer cursor, so we add it back for every button.
+   :not(:disabled) keeps the "not-allowed" cursor on disabled buttons. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
 :root {
   --background: #ffffff;
   --foreground: #171717;

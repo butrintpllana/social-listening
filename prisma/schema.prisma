@@ -30,6 +30,11 @@ model Lead {
   community   String?
   postedAt    DateTime
 
+  // Engagement when we found the post (null for leads saved before we stored this)
+  likeCount   Int?
+  replyCount  Int?
+  repostCount Int?
+
   // What the AI decided
   relevant    Boolean? // is this really a life event?
   eventType   String?  // "new_baby" | "new_home" | "loss" | "new_business" | "other" | "none"

@@ -1,0 +1,4 @@
+-- AlterTable
+ALTER TABLE "Lead" ADD COLUMN "likeCount" INTEGER;
+ALTER TABLE "Lead" ADD COLUMN "replyCount" INTEGER;
+ALTER TABLE "Lead" ADD COLUMN "repostCount" INTEGER;

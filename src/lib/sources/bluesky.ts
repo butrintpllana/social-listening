@@ -41,6 +41,9 @@ type BlueskyPost = {
   author: { handle: string };
   record: { text?: string; createdAt?: string };
   indexedAt: string;
+  likeCount?: number;
+  replyCount?: number;
+  repostCount?: number;
 };
 
 async function searchOneKeyword(query: string, limit: number): Promise<BlueskyPost[]> {
@@ -87,6 +90,10 @@ function toFoundPost(post: BlueskyPost): FoundPost {
     url: `https://bsky.app/profile/${post.author.handle}/post/${postId}`,
     community: null,
     postedAt: new Date(post.record.createdAt ?? post.indexedAt),
+    // ?? null: store "unknown" instead of undefined if Bluesky leaves a number out.
+    likeCount: post.likeCount ?? null,
+    replyCount: post.replyCount ?? null,
+    repostCount: post.repostCount ?? null,
   };
 }
 

@@ -7,5 +7,9 @@ export type FoundPost ={
     url: string;
     community: string | null;
     postedAt: Date;
+    // Optional: not every platform gives us these numbers.
+    likeCount?: number | null;
+    replyCount?: number | null;
+    repostCount?: number | null;
 
 }
