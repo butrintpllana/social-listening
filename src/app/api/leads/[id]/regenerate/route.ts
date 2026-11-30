@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { analyzePost } from "@/lib/ai/analyze";
+import { analyzePost, RateLimitError } from "@/lib/ai/analyze";
 
 // Asks the AI for a fresh draft for one lead. Only draft and aiReason are saved;
 // relevant / eventType / sensitivity keep their first decision.
@@ -21,8 +21,14 @@ export async function POST(_request: Request, ctx: RouteContext<"/api/leads/[id]
   try {
     result = await analyzePost(existing);
   } catch (error) {
+    if (error instanceof RateLimitError) {
+      return NextResponse.json(
+        { error: `AI rate limit reached. Try again in ${error.retryAfterSeconds} s.` },
+        { status: 429 }
+      );
+    }
     console.error(`Regenerate failed for lead ${leadId}:`, error);
-    return NextResponse.json({ error: "The AI is not responding. Is Ollama running?" }, { status: 502 });
+    return NextResponse.json({ error: "The AI is not responding. Try again in a moment." }, { status: 502 });
   }
 
   // If the AI now returns no draft (it changed its mind), keep the old draft

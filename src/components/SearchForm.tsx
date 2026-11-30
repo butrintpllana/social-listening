@@ -5,14 +5,33 @@ import { Search } from "lucide-react";
 import { api } from "@/lib/api";
 
 type SearchResult = { searchId: number; found: number; saved: number; skipped: number };
-type AnalyzeResult = { analyzed: number; relevant: number; failed: number; remaining: number };
+type AnalyzeResult = {
+  analyzed: number;
+  relevant: number;
+  failed: number;
+  remaining: number;
+  rateLimited: boolean;
+  retryAfterSeconds: number;
+};
+
+// How many rate-limit pauses in a row we accept before giving up.
+const MAX_RATE_LIMIT_WAITS = 10;
 
 export default function SearchForm({ onDone }: { onDone: () => void }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState("");
   const [summary, setSummary] = useState("");
+  const [failedTotal, setFailedTotal] = useState(0);
   const [error, setError] = useState("");
+
+  // Shows a countdown, one second at a time, and resolves when it reaches zero.
+  async function waitWithCountdown(seconds: number) {
+    for (let s = seconds; s > 0; s--) {
+      setProgress(`AI rate limit reached. Continuing automatically in ${s} s…`);
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+  }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); // stop the browser from reloading the page
@@ -31,31 +50,54 @@ export default function SearchForm({ onDone }: { onDone: () => void }) {
     setBusy(true);
     setError("");
     setSummary("");
+    setFailedTotal(0);
 
     try {
       // 1. Find posts and save the new ones.
       setProgress("Searching Bluesky…");
       const search = await api<SearchResult>("/api/search", "POST", { keywords });
 
-      // 2. Let the AI analyze them, 20 per request, until nothing is left.
+      // 2. Let the AI analyze them, one batch per request, until nothing is left.
       setProgress("Analyzing posts…");
       let relevant = 0;
-      let result: AnalyzeResult;
-      do {
-        result = await api<AnalyzeResult>("/api/analyze", "POST");
+      let failed = 0;
+      let waitsInARow = 0;
+
+      while (true) {
+        const result = await api<AnalyzeResult>("/api/analyze", "POST");
         relevant += result.relevant;
+        failed += result.failed;
+
+        // Free AI plans limit requests per minute: wait as long as the server says, then go on.
+        if (result.rateLimited) {
+          if (waitsInARow === MAX_RATE_LIMIT_WAITS) {
+            throw new Error(
+              `The AI is still rate-limited after ${MAX_RATE_LIMIT_WAITS} pauses. ` +
+                `${result.remaining} posts are not analyzed yet. Wait a few minutes and run the search again.`
+            );
+          }
+          waitsInARow++;
+          await waitWithCountdown(result.retryAfterSeconds + 1); // +1 s safety margin
+          continue; // ask for the next batch
+        }
+
+        waitsInARow = 0; // a normal answer resets the counter
         setProgress(`Analyzing posts… ${result.remaining} left`);
-        // analyzed === 0 means a whole batch failed: stop instead of looping forever.
-      } while (result.remaining > 0 && result.analyzed > 0);
+
+        // Done, or a whole batch failed (analyzed === 0): stop instead of looping forever.
+        if (result.remaining === 0 || result.analyzed === 0) break;
+      }
 
       setSummary(`Found ${search.found} posts · ${search.saved} new · ${relevant} relevant`);
-      onDone(); // tell the page to reload the list and counts
+      setFailedTotal(failed);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
       // Runs after success and after an error.
       setBusy(false);
       setProgress("");
+      // Reload even after an error: leads analyzed before it are already saved.
+      onDone();
     }
   }
 
@@ -89,7 +131,13 @@ export default function SearchForm({ onDone }: { onDone: () => void }) {
       </div>
 
       {progress && <p className="mt-3 text-zinc-600">{progress}</p>}
-      {summary && <p className="mt-3 text-green-700">{summary}</p>}
+      {summary && (
+        <p className="mt-3 text-green-700">
+          {summary}
+          {/* Failures are never hidden: shown in amber next to the summary. */}
+          {failedTotal > 0 && <span className="text-amber-700"> · {failedTotal} failed</span>}
+        </p>
+      )}
       {error && <p className="mt-3 text-red-600">{error}</p>}
     </form>
   );
