@@ -3,7 +3,7 @@
 A web app that finds public Bluesky posts about life events (a new baby, a new home, a loss, a new business). An AI model filters out noise, rates how sensitive each post is, and drafts a short, human first message. A person reviews every lead, edits the draft if needed and sends it themselves. **Nothing is ever sent automatically.**
 
 - **Live demo:** https://social-listening-jade.vercel.app (password-protected: any username, password is in my submission email)
-- **Demo video:** [link]
+- **Demo video:** https://www.youtube.com/watch?v=D67_ZvXD-2I
 
 ## How it works
 
